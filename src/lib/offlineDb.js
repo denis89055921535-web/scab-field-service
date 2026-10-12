@@ -132,7 +132,7 @@ export async function fileRemove(fileId) {
 // Сохранить текущее состояние формы отчёта. draftKey — id отчёта или 'new' для нового.
 export async function draftSave(draftKey, data) {
   const db = await getDB();
-  await db.put('drafts', { draftKey, data, savedAt: Date.now() });
+  await db.put('drafts', { draftKey, data, savedAt: Date.now(), v: 2 });
 }
 
 export async function draftGet(draftKey) {

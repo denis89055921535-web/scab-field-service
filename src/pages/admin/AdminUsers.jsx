@@ -4,6 +4,10 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 
 const API_URL = 'https://scabpro.com/api';
@@ -42,6 +46,74 @@ function PartnersSelector({ user, onToggle }) {
         );
       })}
     </div>
+  );
+}
+
+function UserEditDialog({ user, onSave }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ position: '', phone: '', department: '', role: 'engineer' });
+
+  const openDialog = () => {
+    setForm({
+      position: user.position || '',
+      phone: user.phone || '',
+      department: user.department || '',
+      role: user.role || 'engineer',
+    });
+    setOpen(true);
+  };
+
+  const handleSave = () => {
+    onSave({
+      position: form.position.trim() || null,
+      phone: form.phone.trim() || null,
+      department: form.department.trim() || null,
+      role: form.role,
+    });
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={openDialog}>
+        <Pencil className="w-3.5 h-3.5 mr-1" /> Изменить
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{user.name || user.full_name || user.email}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div>
+              <Label className="text-xs">Должность</Label>
+              <Input value={form.position} onChange={e => setForm({ ...form, position: e.target.value })} placeholder="Например: Инженер по сервисному обслуживанию" />
+            </div>
+            <div>
+              <Label className="text-xs">Телефон</Label>
+              <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+7 (999) 123-45-67" />
+            </div>
+            <div>
+              <Label className="text-xs">Подразделение</Label>
+              <Input value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} placeholder="Название подразделения" />
+            </div>
+            <div>
+              <Label className="text-xs">Роль</Label>
+              <Select value={form.role} onValueChange={v => setForm({ ...form, role: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="engineer">Инженер</SelectItem>
+                  <SelectItem value="supervisor">Супервайзер</SelectItem>
+                  <SelectItem value="coordinator">Координатор проекта</SelectItem>
+                  <SelectItem value="equipment_engineer">Инженер по оборудованию</SelectItem>
+                  <SelectItem value="admin">Администратор</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="w-full" onClick={handleSave}>Сохранить</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -137,6 +209,10 @@ export default function AdminUsers() {
                   {u.position && <p className="text-sm text-muted-foreground">{u.position}</p>}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap justify-end">
+                  <UserEditDialog
+                    user={u}
+                    onSave={(fields) => updateUser.mutate({ id: u.id, status: 'active', allowed_partners: u.allowed_partners || [], ...fields })}
+                  />
                   <Select
                     value={u.role || 'engineer'}
                     onValueChange={(newRole) => updateUser.mutate({ id: u.id, role: newRole, status: 'active', position: u.position, phone: u.phone, department: u.department, allowed_partners: u.allowed_partners || [] })}

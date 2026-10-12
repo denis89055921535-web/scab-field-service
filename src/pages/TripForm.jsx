@@ -6,6 +6,7 @@ import { takeAndSavePhoto, takeAndSaveMultiplePhotos, uploadLocalPhotos } from '
 import { useAuth } from '@/lib/AuthContext';
 import { uploadLocalFiles } from '@/lib/fileService';
 import SmartPhoto from '@/components/common/SmartPhoto';
+import ReviewerComments from '@/components/trips/ReviewerComments';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -70,6 +71,7 @@ export default function TripForm() {
   const [showErrors, setShowErrors] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const draftAppliedRef = useRef(false);
+  const baselineRef = useRef(null);
   const draftKey = isNew ? 'new' : tripId;
 
   // Восстановление автосохранённого черновика (защита от сбоев/разрядки телефона).
@@ -78,7 +80,7 @@ export default function TripForm() {
     (async () => {
       try {
         const draft = await draftGet(draftKey);
-        if (draft && draft.data) {
+        if (draft && draft.data && draft.v === 2) {
           setForm(f => ({ ...f, ...draft.data }));
           if (draft.data.employees_list?.length) setEmployees(draft.data.employees_list);
           draftAppliedRef.current = true;
@@ -91,10 +93,17 @@ export default function TripForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Автосохранение черновика по мере заполнения формы (с задержкой, чтобы не писать на каждое нажатие клавиши)
+  // Автосохранение черновика — только если пользователь реально изменил форму.
+  // baselineRef — снимок формы сразу после загрузки отчёта с сервера.
   useEffect(() => {
     if (!hydrated) return;
+    // Существующий отчёт ещё не загрузился — сохранять нечего
+    if (!isNew && baselineRef.current === null && !draftAppliedRef.current) return;
     const timeout = setTimeout(() => {
+      if (baselineRef.current !== null && JSON.stringify(form) === baselineRef.current) {
+        draftRemove(draftKey).catch(() => {});
+        return;
+      }
       draftSave(draftKey, form).catch(() => {});
     }, 1500);
     return () => clearTimeout(timeout);
@@ -162,15 +171,18 @@ export default function TripForm() {
           ? [{ name: existingTrip.employee_name, position: existingTrip.position || '' }]
           : EMPTY_EMPLOYEES;
       setEmployees(loadedEmployees);
-      setForm({
+      const loadedForm = {
         ...EMPTY_FORM,
         ...existingTrip,
+        trip_date: existingTrip.trip_date ? String(existingTrip.trip_date).slice(0, 10) : '',
         photos: existingTrip.photos || [],
         sections: existingTrip.sections || {},
         checklist: existingTrip.checklist || {},
         bi_kits_list: biList,
         employees_list: loadedEmployees,
-      });
+      };
+      baselineRef.current = JSON.stringify(loadedForm);
+      setForm(loadedForm);
     }
   }, [existingTrip]);
 
@@ -464,6 +476,14 @@ const handleSubmitAndSend = async () => {
         }
         return null;
       })}
+
+      <ReviewerComments
+        trip={form}
+        user={user}
+        tripId={tripId}
+        isNew={isNew}
+        onChange={(rc) => setForm(f => ({ ...f, reviewer_comments: rc }))}
+      />
 
       <div className="p-4 space-y-4">
         {/* Основные поля */}

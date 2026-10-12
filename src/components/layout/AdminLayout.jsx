@@ -1,4 +1,5 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
 import { HardHat, ClipboardList, BookOpen, Users, ChevronLeft, Shield, Warehouse } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +13,12 @@ const adminLinks = [
 
 export default function AdminLayout() {
   const location = useLocation();
+  const { user } = useAuth();
+
+  // Админ-панель доступна только администраторам
+  if (user && user.role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-background font-inter flex flex-col">
