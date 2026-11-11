@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 
 const API_URL = 'https://scabpro.com/api';
 const getToken = () => localStorage.getItem('auth_token');
-const PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР'];
+const PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР', 'ИТС'];
 
 async function apiRequest(method, endpoint, data) {
   const res = await fetch(`${API_URL}${endpoint}`, {

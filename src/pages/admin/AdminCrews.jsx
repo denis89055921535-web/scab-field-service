@@ -17,7 +17,7 @@ import StatusBadge from '@/components/common/StatusBadge';
 import { crewStatuses } from '@/lib/statusConfig';
 
 
-const PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР'];
+const PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР', 'ИТС'];
 
 const emptyForm = {
   crew_number: '', drill_type: '', field_name: '', bi_kits_numbers: '', 

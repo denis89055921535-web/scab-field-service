@@ -30,7 +30,7 @@ const locationOptions = [
   { value: 'repair', label: 'В ремонте' },
 ];
 
-const PARTNERS = ['ИНК', 'Газпром Бурение', 'МУБР'];
+const PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР', 'ИТС'];
 
 export default function AssetEditForm({ asset, onSaved }) {
   const { partner } = usePartner();

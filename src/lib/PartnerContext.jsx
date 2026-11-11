@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 
-const ALL_PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР'];
+const ALL_PARTNERS = ['ИНК-Сервис', 'ИНК-ТКРС', 'Газпром Бурение', 'МУБР', 'ИТС'];
 const STORAGE_KEY = 'selected_partner';
 const PartnerContext = createContext(null);
 
