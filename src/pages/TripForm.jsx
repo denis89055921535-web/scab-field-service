@@ -85,7 +85,17 @@ export default function TripForm() {
           if (draft.data.employees_list?.length) setEmployees(draft.data.employees_list);
           draftAppliedRef.current = true;
           const time = new Date(draft.savedAt).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-          toast('Восстановлен несохранённый черновик от ' + time);
+          toast('Восстановлен несохранённый черновик от ' + time, {
+            duration: 15000,
+            action: {
+              label: 'Начать заново',
+              onClick: () => {
+                draftRemove(draftKey).catch(() => {});
+                setForm({ ...EMPTY_FORM, partner: partner || '' });
+                setEmployees(EMPTY_EMPLOYEES);
+              },
+            },
+          });
         }
       } catch (e) { /* игнор */ }
       setHydrated(true);
@@ -352,6 +362,7 @@ const handleSubmitAndSend = async () => {
       await sendReportByEmail(data);
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       toast.success('Отчёт сохранён и отправлен на email');
+      draftRemove(draftKey).catch(() => {});
       navigate('/trips');
     } catch (err) {
       toast.error('Ошибка отправки: ' + (err.message || 'неизвестная'));
