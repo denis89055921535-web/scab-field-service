@@ -9,6 +9,7 @@ const REVIEWER_ROLES = {
   supervisor: 'Супервайзер',
   coordinator: 'Координатор проекта',
   equipment_engineer: 'Инженер по оборудованию',
+  tech_control: 'Специалист по техническому контролю',
 };
 
 function parseComments(raw) {

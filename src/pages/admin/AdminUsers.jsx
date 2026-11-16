@@ -105,6 +105,7 @@ function UserEditDialog({ user, onSave }) {
                   <SelectItem value="supervisor">Супервайзер</SelectItem>
                   <SelectItem value="coordinator">Координатор проекта</SelectItem>
                   <SelectItem value="equipment_engineer">Инженер по оборудованию</SelectItem>
+                  <SelectItem value="tech_control">Специалист по техническому контролю</SelectItem>
                   <SelectItem value="admin">Администратор</SelectItem>
                 </SelectContent>
               </Select>
@@ -223,6 +224,7 @@ export default function AdminUsers() {
                       <SelectItem value="supervisor">Супервайзер</SelectItem>
                       <SelectItem value="coordinator">Координатор проекта</SelectItem>
                       <SelectItem value="equipment_engineer">Инженер по оборудованию</SelectItem>
+                      <SelectItem value="tech_control">Специалист по техническому контролю</SelectItem>
                       <SelectItem value="admin">Администратор</SelectItem>
                     </SelectContent>
                   </Select>

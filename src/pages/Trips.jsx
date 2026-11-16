@@ -236,6 +236,7 @@ export default function Trips() {
                     { field: 'verified_by_supervisor', label: 'Проверено Супервайзером' },
                     { field: 'verified_by_coordinator', label: 'Проверено Координатором проекта' },
                     { field: 'verified_by_equipment_engineer', label: 'Проверено Инженером по оборудованию' },
+                    { field: 'verified_by_tech_control', label: 'Проверено Специалистом по техническому контролю' },
                   ].map(function(v) {
                     if (!trip[v.field]) return null;
                     return (

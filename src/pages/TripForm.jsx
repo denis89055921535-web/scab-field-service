@@ -442,6 +442,7 @@ const handleSubmitAndSend = async () => {
         { field: 'verified_by_supervisor', role: 'supervisor', label: 'Проверено Супервайзером' },
         { field: 'verified_by_coordinator', role: 'coordinator', label: 'Проверено Координатором проекта' },
         { field: 'verified_by_equipment_engineer', role: 'equipment_engineer', label: 'Проверено Инженером по оборудованию' },
+        { field: 'verified_by_tech_control', role: 'tech_control', label: 'Проверено Специалистом по техническому контролю' },
       ].map(function(v) {
         const checked = !!form[v.field];
         if (user?.role === v.role) {
