@@ -209,6 +209,11 @@ export default function Trips() {
                     }`}>
                       {trip.email_sent ? 'Отправлен' : 'Не отправлен'}
                     </span>
+                    {trip.reviewer_comments && Object.keys(trip.reviewer_comments).length > 0 && (
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
+                        Прокомментировано
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -232,6 +237,16 @@ export default function Trips() {
                       {formatWorkTypes(trip.work_type, workTypeLabels)}
                     </div>
                   )}
+                  {(() => {
+                    const L = { supervisor: 'супервайзером', coordinator: 'координатором проекта', equipment_engineer: 'инженером по оборудованию', tech_control: 'специалистом по тех. контролю', admin: 'администратором' };
+                    const ks = trip.corrections && typeof trip.corrections === 'object' ? Object.keys(trip.corrections) : [];
+                    if (ks.length === 0) return null;
+                    return (
+                      <div className="flex items-center justify-end gap-1 text-xs font-medium text-sky-600 dark:text-sky-400">
+                        Исправлено: {ks.map(r => L[r] || r).join(', ')}
+                      </div>
+                    );
+                  })()}
                   {[
                     { field: 'verified_by_supervisor', label: 'Проверено Супервайзером' },
                     { field: 'verified_by_coordinator', label: 'Проверено Координатором проекта' },

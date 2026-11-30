@@ -124,6 +124,7 @@ function getSectionStatus(section, sectionData) {
   const answers = sectionData?.answers || {};
   const allFilled = section.fields.every(f => {
     if (f.type === 'photo') return sectionData?.photos?.[f.key]?.length > 0;
+    if (f.type === 'file' || f.optional) return true;
     return answers[f.key] !== undefined && answers[f.key] !== '';
   });
   if (!allFilled) return 'incomplete';
@@ -331,7 +332,7 @@ function SectionBlock({ section, sectionData = {}, onChange, showErrors, readOnl
             const isNo = answers[field.key] === 'no';
             const needsComment = isNo && !comments[field.key];
             const needsPhoto = isNo && !(sectionPhotos[field.key]?.length > 0);
-            const fieldHasError = showErrors && (!answers[field.key] && answers[field.key] !== '0');
+            const fieldHasError = showErrors && field.type !== 'file' && !field.optional && (!answers[field.key] && answers[field.key] !== '0');
 
             return (
               <div key={field.key} className="space-y-2">

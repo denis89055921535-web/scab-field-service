@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { uploadLocalFiles } from '@/lib/fileService';
 import SmartPhoto from '@/components/common/SmartPhoto';
 import ReviewerComments from '@/components/trips/ReviewerComments';
+import CorrectionsInfo from '@/components/trips/CorrectionsInfo';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -125,8 +126,23 @@ export default function TripForm() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const isSupervisor = user?.role === 'supervisor';
-  const canDeleteSentReports = isAdmin || isSupervisor;
-  const isReadOnly = !isNew && !!form.email_sent && !isAdmin;
+  const canDeleteSentReports = isAdmin || isSupervisor || user?.role === 'coordinator';
+  const canEditSent = ['admin', 'supervisor', 'coordinator', 'equipment_engineer', 'tech_control'].includes(user?.role);
+  const isReadOnly = !isNew && !!form.email_sent && !canEditSent;
+  // Фото из разделов чек-листа показываются в общем фотоотчёте автоматически (без копирования)
+  const sectionPhotoUrls = [];
+  Object.values(form.sections || {}).forEach(function(sec) {
+    if (!sec) return;
+    Object.values(sec.photos || {}).forEach(function(arr) {
+      (Array.isArray(arr) ? arr : [arr]).forEach(function(u) {
+        if (u && !sectionPhotoUrls.includes(u)) sectionPhotoUrls.push(u);
+      });
+    });
+    (sec.sectionPhotos || []).forEach(function(u) {
+      if (u && !sectionPhotoUrls.includes(u)) sectionPhotoUrls.push(u);
+    });
+  });
+  const allPhotoUrls = [...sectionPhotoUrls, ...(form.photos || [])];
 
   const { data: crews = [] } = useQuery({
     queryKey: ['crews'],
@@ -220,7 +236,7 @@ export default function TripForm() {
       if (isNew || saved?._offline) {
         navigate('/trips');
       } else if (saved) {
-        setForm(f => ({ ...f, ...saved }));
+        setForm(f => ({ ...f, ...saved, trip_date: saved && saved.trip_date ? String(saved.trip_date).slice(0, 10) : f.trip_date }));
       }
     },
     onError: (err) => {
@@ -496,6 +512,7 @@ const handleSubmitAndSend = async () => {
         isNew={isNew}
         onChange={(rc) => setForm(f => ({ ...f, reviewer_comments: rc }))}
       />
+      <CorrectionsInfo trip={form} user={user} tripId={tripId} isNew={isNew} />
 
       <div className="p-4 space-y-4">
         {/* Основные поля */}
@@ -576,7 +593,7 @@ const handleSubmitAndSend = async () => {
             value={form.crew_number}
             onValueChange={handleCrewSelect}
             placeholder="Выберите бригаду"
-            options={crews.map(c => ({ value: c.crew_number, label: `№${c.crew_number} — ${c.field_name || 'Без месторождения'}` }))}
+            options={crews.filter(c => { const p = form.partner || partner; return !p || c.partner === p || c.crew_number === form.crew_number; }).map(c => ({ value: c.crew_number, label: `№${c.crew_number} — ${c.field_name || 'Без месторождения'}` }))}
             disabled={isReadOnly}
           />
         </div>
@@ -762,9 +779,14 @@ const handleSubmitAndSend = async () => {
         <div>
           <Label className="text-xs mb-2 block">Общий фотоотчёт</Label>
           <div className="flex gap-2 flex-wrap">
+            {sectionPhotoUrls.map((url, i) => (
+              <div key={'s' + i} className="relative w-16 h-16" title="Фото из раздела чек-листа">
+                <SmartPhoto src={url} gallery={allPhotoUrls} index={i} className="w-16 h-16 rounded-lg object-cover" alt="" />
+              </div>
+            ))}
             {form.photos.map((url, i) => (
               <div key={i} className="relative w-16 h-16">
-                <SmartPhoto src={url} gallery={form.photos} index={i} className="w-16 h-16 rounded-lg object-cover" alt="" />
+                <SmartPhoto src={url} gallery={allPhotoUrls} index={sectionPhotoUrls.length + i} className="w-16 h-16 rounded-lg object-cover" alt="" />
                 {!isReadOnly && (
                   <button type="button" onClick={() => removePhoto(i)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center">
                     <X className="w-2.5 h-2.5" />
