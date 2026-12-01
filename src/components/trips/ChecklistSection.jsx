@@ -7,6 +7,7 @@ import { base44 } from '@/api/base44Client';
 import { takeAndSavePhoto, takeAndSaveMultiplePhotos } from '@/lib/photoService';
 import SmartPhoto from '@/components/common/SmartPhoto';
 import FileAttach from '@/components/common/FileAttach';
+import FilesAttach from '@/components/common/FilesAttach';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -87,7 +88,14 @@ export const CHECKLIST_SECTIONS = [
       { key: 'comm_lines', label: 'Проверка коммуникационных линий', type: 'yesno', hasPhotoComment: true },
       { key: 'external', label: 'Проверка внешних подключений', type: 'yesno', hasPhotoComment: true },
       { key: 'silica_gel', label: 'Проверка состояния силикагеля', type: 'yesno', hasPhotoComment: true },
-      { key: 'rfid_export_file', label: 'Отчёт по выгруженным меткам (Excel)', type: 'file', fileLabel: 'Прикрепить отчёт (Excel)' },
+    ],
+  },
+  {
+    key: 'tsd_export',
+    title: 'Выгрузка с ТСД',
+    fields: [
+      { key: 'tsd_export_file', label: 'Отчёт по выгрузке с ТСД (Excel/PDF)', type: 'file', fileLabel: 'Прикрепить отчёт (Excel/PDF)', optional: true },
+      { key: 'tsd_export_comment', label: 'Комментарий', type: 'text', multiline: true, optional: true, placeholder: 'Комментарий к выгрузке...' },
     ],
   },
   {
@@ -272,6 +280,19 @@ function SectionBlock({ section, sectionData = {}, onChange, showErrors, readOnl
   const comments = sectionData.comments || {};
   const sectionPhotos = sectionData.photos || {};
   const sectionFiles = sectionData.files || {};
+  const getFiles = (fieldKey) => {
+    const v = sectionFiles[fieldKey];
+    return Array.isArray(v) ? v : (v && v.url ? [v] : []);
+  };
+  const addFiles = (fieldKey, newFiles) => {
+    onChange({ ...sectionData, files: { ...sectionFiles, [fieldKey]: [...getFiles(fieldKey), ...newFiles] } });
+  };
+  const removeFileAt = (fieldKey, idx) => {
+    const next = getFiles(fieldKey).filter((_, i) => i !== idx);
+    const updated = { ...sectionFiles };
+    if (next.length > 0) updated[fieldKey] = next; else delete updated[fieldKey];
+    onChange({ ...sectionData, files: updated });
+  };
   const setFile = (fieldKey, attachment) => {
     onChange({ ...sectionData, files: { ...sectionFiles, [fieldKey]: attachment } });
   };
@@ -357,13 +378,24 @@ function SectionBlock({ section, sectionData = {}, onChange, showErrors, readOnl
                   </div>
                 )}
                 {field.type === 'text' && (
-                  <Input
-                    value={answers[field.key] || ''}
-                    onChange={e => setAnswer(field.key, e.target.value)}
-                    placeholder={field.placeholder || 'Введите значение...'}
-                    readOnly={readOnly}
-                    disabled={readOnly}
-                  />
+                  field.multiline ? (
+                    <Textarea
+                      value={answers[field.key] || ''}
+                      onChange={e => setAnswer(field.key, e.target.value)}
+                      placeholder={field.placeholder || 'Введите значение...'}
+                      rows={3}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                    />
+                  ) : (
+                    <Input
+                      value={answers[field.key] || ''}
+                      onChange={e => setAnswer(field.key, e.target.value)}
+                      placeholder={field.placeholder || 'Введите значение...'}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                    />
+                  )
                 )}
                 {field.type === 'photo' && (
                   <div>
@@ -384,24 +416,12 @@ function SectionBlock({ section, sectionData = {}, onChange, showErrors, readOnl
                   </div>
                 )}
                 {field.type === 'file' && (
-                  <FileAttach
-                    attachment={sectionFiles[field.key]}
-                    onAttach={a => setFile(field.key, a)}
-                    onRemove={() => removeFile(field.key)}
-                    readOnly={readOnly}
-                    label={field.fileLabel || 'Прикрепить файл (Excel/PDF)'}
-                  />
+                  <FilesAttach files={getFiles(field.key)} onAdd={fs => addFiles(field.key, fs)} onRemoveAt={i => removeFileAt(field.key, i)} readOnly={readOnly} label={field.fileLabel || 'Прикрепить файлы (Excel/PDF)'} />
                 )}
                 {field.hasFile && (
                   <div className="mt-2">
                     <Label className="text-xs mb-1 block text-muted-foreground">Файл (Excel/PDF)</Label>
-                    <FileAttach
-                      attachment={sectionFiles[field.key]}
-                      onAttach={a => setFile(field.key, a)}
-                      onRemove={() => removeFile(field.key)}
-                      readOnly={readOnly}
-                      label={field.fileLabel || 'Прикрепить файл (Excel/PDF)'}
-                    />
+                    <FilesAttach files={getFiles(field.key)} onAdd={fs => addFiles(field.key, fs)} onRemoveAt={i => removeFileAt(field.key, i)} readOnly={readOnly} label={field.fileLabel || 'Прикрепить файлы (Excel/PDF)'} />
                   </div>
                 )}
 

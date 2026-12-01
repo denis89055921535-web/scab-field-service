@@ -24,6 +24,34 @@ const WORK_TYPE_LABELS = {
 };
 
 
+function escapeHtmlText(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Ответ по пункту чек-листа в виде текста (для Excel и письма): учитывает да/нет, количество, текст, файлы, фото
+function formatChecklistAnswer(field, sectionData, html) {
+  const raw = (sectionData.answers || {})[field.key];
+  if (field.type === 'file') {
+    const v = (sectionData.files || {})[field.key];
+    const list = Array.isArray(v) ? v : (v && v.url ? [v] : []);
+    if (list.length === 0) return '—';
+    const names = list.map(f => f.name || 'файл').join(', ');
+    return html ? escapeHtmlText(names) : names;
+  }
+  if (field.type === 'photo') {
+    const arr = (sectionData.photos || {})[field.key] || [];
+    return arr.length ? arr.length + ' фото' : '—';
+  }
+  if (field.type === 'count') return raw ? raw + ' антенн' : '—';
+  if (field.type === 'text') {
+    if (!raw) return '—';
+    return html ? escapeHtmlText(raw) : String(raw);
+  }
+  if (raw === 'yes') return html ? '✅ Да' : 'Да';
+  if (raw === 'no') return html ? '❌ Нет' : 'Нет';
+  return '—';
+}
+
 function getChecklistRows(sections = {}) {
   const rows = [];
   CHECKLIST_SECTIONS.forEach(section => {
@@ -31,12 +59,7 @@ function getChecklistRows(sections = {}) {
     const answers = sectionData.answers || {};
     const comments = sectionData.comments || {};
     section.fields.forEach(field => {
-      let answer = answers[field.key];
-      if (field.type === 'count') {
-        answer = answer ? `${answer} антенн` : '—';
-      } else {
-        answer = answer === 'yes' ? 'Да' : answer === 'no' ? 'Нет' : '—';
-      }
+      const answer = formatChecklistAnswer(field, sectionData, false);
       rows.push({
         Раздел: section.title,
         Пункт: field.label,
@@ -188,12 +211,7 @@ export async function exportSummaryToExcel(trips) {
       const answers = sectionData.answers || {};
       const comments = sectionData.comments || {};
       section.fields.forEach(field => {
-        let answer = answers[field.key];
-        if (field.type === 'count') {
-          answer = answer ? `${answer} антенн` : '—';
-        } else {
-          answer = answer === 'yes' ? 'Да' : answer === 'no' ? 'Нет' : '—';
-        }
+        const answer = formatChecklistAnswer(field, sectionData, false);
         checklistRows.push({
           'Выезд': tripLabel,
           'Раздел': section.title,
@@ -220,9 +238,7 @@ export async function sendReportByEmail(trip, toEmail) {
     const answers = sectionData.answers || {};
     const comments = sectionData.comments || {};
     const rows = section.fields.map(f => {
-      let ans = answers[f.key];
-      if (f.type === 'count') ans = ans ? `${ans} антенн` : '—';
-      else ans = ans === 'yes' ? '✅ Да' : ans === 'no' ? '❌ Нет' : '—';
+      const ans = formatChecklistAnswer(f, sectionData, true);
       const comment = comments[f.key] || '';
       return `<tr><td style="padding:4px 8px;border:1px solid #ddd">${f.label}</td><td style="padding:4px 8px;border:1px solid #ddd">${ans}</td><td style="padding:4px 8px;border:1px solid #ddd;color:#666">${comment}</td></tr>`;
     }).join('');

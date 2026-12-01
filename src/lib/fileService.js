@@ -32,6 +32,36 @@ export async function attachFile() {
   return await processFile(file);
 }
 
+export async function selectFiles() {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.xlsx,.xls,.pdf,application/pdf';
+    input.onchange = (e) => {
+      const files = Array.from((e.target && e.target.files) || []);
+      if (files.length > 0) resolve(files);
+      else reject(new Error('Файл не выбран'));
+    };
+    input.oncancel = () => reject(new Error('Файл не выбран'));
+    input.click();
+  });
+}
+
+export async function attachFiles() {
+  const files = await selectFiles();
+  const added = [];
+  let failed = 0;
+  for (const file of files) {
+    try {
+      added.push(await processFile(file));
+    } catch (e) {
+      failed++;
+    }
+  }
+  return { added, failed };
+}
+
 export function isLocalFile(url) {
   return typeof url === 'string' && url.startsWith('local-file://');
 }
@@ -60,7 +90,13 @@ export async function uploadLocalFiles(tripData) {
       const updated = { ...sectionData };
       const files = { ...updated.files };
       for (const [fieldKey, attachment] of Object.entries(files)) {
-        files[fieldKey] = await uploadOne(attachment);
+        if (Array.isArray(attachment)) {
+          const uploaded = [];
+          for (const a of attachment) uploaded.push(await uploadOne(a));
+          files[fieldKey] = uploaded;
+        } else {
+          files[fieldKey] = await uploadOne(attachment);
+        }
       }
       updated.files = files;
       sections[sectionKey] = updated;
