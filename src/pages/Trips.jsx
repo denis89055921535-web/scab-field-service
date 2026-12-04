@@ -85,7 +85,12 @@ export default function Trips() {
   });
 
   // Get unique crew numbers from trips for filter options
- const crewNumbers = [...new Set(allTrips.map(t => t.crew_number).filter(Boolean))].sort();
+ const crewNumbers = [...new Set(allTrips.filter(t => {
+    if (partner && t.partner && t.partner !== partner) return false;
+    const cr = crews.find(x => x.crew_number === t.crew_number);
+    if (partner && cr && cr.partner && cr.partner !== partner) return false;
+    return true;
+  }).map(t => t.crew_number).filter(Boolean))].sort();
 
   return (
     <div ref={containerRef} className="overflow-y-auto h-full">
